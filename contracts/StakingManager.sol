@@ -57,6 +57,13 @@ contract StakingManager is AccessControl, IStakingManager, ManagerFeeMintable {
     uint256 public constant MIN_MAX_WITHDRAW_ORDERS = 50;
     uint256 public constant MAX_DEPOSITORS = 20;
 
+    /// @notice Smallest AURORA amount that can take a new slot in the withdraw orders
+    /// queue. The queue is capped, so without a minimum, dust orders for many receivers
+    /// fill it and block everyone else until the next clean.
+    /// @dev The upper bound limits what the operator can lock out of the delayed unstake.
+    uint256 public constant MAX_MIN_WITHDRAW_ORDER_AMOUNT = 100 ether;
+    uint256 public minWithdrawOrderAmount = 1 ether;
+
     bytes32 public constant ADMIN_ROLE = keccak256("ADMIN_ROLE");
     bytes32 public constant OPERATOR_ROLE = keccak256("OPERATOR_ROLE");
 
@@ -150,6 +157,16 @@ contract StakingManager is AccessControl, IStakingManager, ManagerFeeMintable {
         emit MaxWithdrawOrdersUpdate(_maxWithdrawOrders, msg.sender);
     }
 
+    function changeMinWithdrawOrderAmount(
+        uint256 _amount
+    ) external onlyRole(OPERATOR_ROLE) {
+        if (_amount == minWithdrawOrderAmount) { revert InvalidChange(); }
+        if (_amount > MAX_MIN_WITHDRAW_ORDER_AMOUNT) { revert AboveMaxMinWithdrawOrderAmount(); }
+        minWithdrawOrderAmount = _amount;
+
+        emit MinWithdrawOrderAmountUpdate(_amount, msg.sender);
+    }
+
     function stopProcessingWithdrawOrders(
         bool _isProcessStopped
     ) external onlyRole(ADMIN_ROLE) {
@@ -235,6 +252,9 @@ contract StakingManager is AccessControl, IStakingManager, ManagerFeeMintable {
         uint256 _totalOrders = getTotalWithdrawOrders();
         // Create a new withdraw order.
         if (index == 0) {
+            // Only a new order takes a slot. Adding to an existing one has no minimum.
+            uint256 _minAmount = minWithdrawOrderAmount;
+            if (_assets < _minAmount) { revert BelowMinWithdrawOrderAmount(_minAmount); }
             uint256 _maxOrders = maxWithdrawOrders;
             if (_totalOrders >= _maxOrders) { revert MaxOrdersExceeded(_maxOrders); }
             uint256 _nextIndex = _totalOrders + 1;

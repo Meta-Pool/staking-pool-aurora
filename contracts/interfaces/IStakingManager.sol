@@ -9,11 +9,14 @@ interface IStakingManager {
     event CleanOrdersQueue(uint256 _nextCleanTimestamp);
     event MaxDepositorsUpdate(uint256 _maxDepositors, address _sender);
     event MaxWithdrawOrdersUpdate(uint256 _maxWithdrawOrders, address _sender);
+    event MinWithdrawOrderAmountUpdate(uint256 _minWithdrawOrderAmount, address _sender);
     event NewDepositorAdded(address _depositor, address _sender);
     event UpdateProcessWithdrawOrders(bool _isProcessStopped, address _sender);
 
+    error AboveMaxMinWithdrawOrderAmount();
     error AboveMaxOrders();
     error BellowMaxOrders();
+    error BelowMinWithdrawOrderAmount(uint256 minAmount);
     error BelowCurrentLength();
     error DepositorExists();
     error DepositorsLimitReached();
@@ -32,6 +35,7 @@ interface IStakingManager {
     function auroraStaking() external view returns (address);
     function auroraToken() external view returns (IERC20);
     function changeMaxWithdrawOrders(uint256 _maxWithdrawOrders) external;
+    function changeMinWithdrawOrderAmount(uint256 _amount) external;
     function cleanOrdersQueue() external;
     function createWithdrawOrder(uint256 _assets, address _receiver) external;
     function depositorExists(address _depositor) external view returns (bool);
