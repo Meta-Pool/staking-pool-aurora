@@ -355,7 +355,7 @@ contract LiquidityPool is FullyOperational, ERC4626, AccessControl, ILiquidityPo
         stAurBalance -= _stAurToSend;
 
         // IMPORTANT NOTE: run the burn 🔥 AFTER the calculations.
-        _burn(_caller, _shares);
+        _burn(_owner, _shares);
 
         // Send Aurora tokens.
         IERC20(asset()).safeTransfer(_receiver, _auroraToSend);
